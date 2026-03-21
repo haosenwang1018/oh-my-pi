@@ -245,7 +245,8 @@ export class ExtensionUiController {
 	}
 
 	setHookWidget(key: string, content: unknown): void {
-		this.ctx.statusLine.setHookStatus(key, String(content));
+		// Pass undefined through to clear the widget instead of coercing to "undefined" string
+		this.ctx.statusLine.setHookStatus(key, content === undefined ? undefined : String(content));
 		this.ctx.ui.requestRender();
 	}
 
