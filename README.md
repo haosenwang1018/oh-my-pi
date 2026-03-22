@@ -619,6 +619,7 @@ These are **in-chat slash commands** (not CLI subcommands).
 | `/settings` | Open settings menu |
 | `/plan` | Toggle plan mode |
 | `/model` (`/models`) | Open model selector |
+| `/fast [on\|off\|status]` | Toggle or inspect fast mode |
 | `/export [path]` | Export session to HTML |
 | `/dump` | Copy session transcript to clipboard |
 | `/share` | Upload session as a secret gist |
@@ -635,7 +636,7 @@ These are **in-chat slash commands** (not CLI subcommands).
 | `/compact [focus]` | Compact context manually |
 | `/handoff [focus]` | Hand off context to a new session |
 | `/browser [headless\|visible]` | Toggle browser mode |
-| `/mcp ...` | Manage MCP servers |
+| `/mcp ...` | Manage MCP servers (`list`, `test`, `resources`, `prompts`, `notifications`, etc.) |
 | `/memory ...` | Inspect/clear/rebuild memory state |
 | `/move <path>` | Move current session to a different cwd |
 | `/background` (`/bg`) | Detach UI and continue in background |
