@@ -89,7 +89,6 @@ async function loadMCPServers(ctx: LoadContext): Promise<LoadResult<MCPServer>> 
 			const serverConfig = config as Record<string, unknown>;
 			return {
 				name,
-				timeout: typeof serverConfig.timeout === "number" ? serverConfig.timeout : undefined,
 				command: serverConfig.command as string | undefined,
 				args: serverConfig.args as string[] | undefined,
 				env: serverConfig.env as Record<string, string> | undefined,
@@ -447,19 +446,25 @@ async function loadSettings(ctx: LoadContext): Promise<LoadResult<Settings>> {
 	}
 
 	const projectBase = getProjectClaude(ctx);
-	const projectSettingsJson = path.join(projectBase, "settings.json");
-	const projectContent = await readFile(projectSettingsJson);
-	if (projectContent) {
+	const projectSettingsPaths = [
+		path.join(projectBase, "settings.json"),
+		path.join(projectBase, "settings.local.json"),
+	];
+
+	for (const projectSettingsPath of projectSettingsPaths) {
+		const projectContent = await readFile(projectSettingsPath);
+		if (!projectContent) continue;
+
 		const data = tryParseJson<Record<string, unknown>>(projectContent);
 		if (data) {
 			items.push({
-				path: projectSettingsJson,
+				path: projectSettingsPath,
 				data,
 				level: "project",
-				_source: createSourceMeta(PROVIDER_ID, projectSettingsJson, "project"),
+				_source: createSourceMeta(PROVIDER_ID, projectSettingsPath, "project"),
 			});
 		} else {
-			warnings.push(`Failed to parse JSON in ${projectSettingsJson}`);
+			warnings.push(`Failed to parse JSON in ${projectSettingsPath}`);
 		}
 	}
 
