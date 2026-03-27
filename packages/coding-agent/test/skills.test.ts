@@ -5,6 +5,7 @@ import * as path from "node:path";
 import { type Skill as CapabilitySkill, skillCapability } from "@oh-my-pi/pi-coding-agent/capability/skill";
 import { getCapability } from "@oh-my-pi/pi-coding-agent/discovery";
 import { loadSkills, loadSkillsFromDir, type Skill } from "@oh-my-pi/pi-coding-agent/extensibility/skills";
+import { getAgentDir, getPluginsDir, setAgentDir } from "@oh-my-pi/pi-utils";
 
 const fixturesDir = path.resolve(import.meta.dirname, "fixtures/skills");
 const collisionFixturesDir = path.resolve(import.meta.dirname, "fixtures/skills-collision");
@@ -157,6 +158,72 @@ describe("skills", () => {
 			});
 
 			expect(skills.map(s => s.name)).toEqual(expectedFixtureSkillOrder);
+		});
+
+		it("loads skills declared by installed plugins", async () => {
+			const originalXdgDataHome = process.env.XDG_DATA_HOME;
+			const originalAgentDir = getAgentDir();
+			const tempXdgDataHome = await fs.mkdtemp(path.join(os.tmpdir(), "pi-plugin-skills-"));
+
+			try {
+				await fs.mkdir(path.join(tempXdgDataHome, "omp"), { recursive: true });
+				process.env.XDG_DATA_HOME = tempXdgDataHome;
+				setAgentDir(originalAgentDir);
+
+				const pluginsDir = getPluginsDir();
+				const pluginDir = path.join(pluginsDir, "node_modules", "@demo", "plugin");
+				await fs.mkdir(path.join(pluginDir, "skills", "plugin-skill"), { recursive: true });
+				await fs.writeFile(
+					path.join(pluginsDir, "package.json"),
+					JSON.stringify({
+						name: "omp-plugins",
+						private: true,
+						dependencies: {
+							"@demo/plugin": "1.0.0",
+						},
+					}),
+				);
+				await fs.writeFile(
+					path.join(pluginDir, "package.json"),
+					JSON.stringify({
+						name: "@demo/plugin",
+						version: "1.0.0",
+						omp: {
+							skills: ["./skills"],
+						},
+					}),
+				);
+				await fs.writeFile(
+					path.join(pluginDir, "skills", "plugin-skill", "SKILL.md"),
+					[
+						"---",
+						"name: plugin-skill",
+						"description: Skill loaded from an installed plugin.",
+						"---",
+						"",
+						"# Plugin skill",
+					].join("\n"),
+				);
+
+				const { skills } = await loadSkills({
+					enableCodexUser: false,
+					enableClaudeUser: false,
+					enableClaudeProject: false,
+					enablePiUser: false,
+					enablePiProject: false,
+					cwd: tempXdgDataHome,
+				});
+
+				expect(skills.some(skill => skill.name === "plugin-skill")).toBe(true);
+			} finally {
+				if (originalXdgDataHome === undefined) {
+					delete process.env.XDG_DATA_HOME;
+				} else {
+					process.env.XDG_DATA_HOME = originalXdgDataHome;
+				}
+				setAgentDir(originalAgentDir);
+				await fs.rm(tempXdgDataHome, { recursive: true, force: true });
+			}
 		});
 
 		it("should keep user Claude skills when project .claude/skills is missing", async () => {
