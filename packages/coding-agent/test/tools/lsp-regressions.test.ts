@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { RenderResultOptions } from "@oh-my-pi/pi-agent-core";
 import { renderCall, renderResult } from "@oh-my-pi/pi-coding-agent/lsp/render";
+import { sanitizeLspStartupStderr } from "@oh-my-pi/pi-coding-agent/lsp/client";
 import type { CodeAction, SymbolInformation } from "@oh-my-pi/pi-coding-agent/lsp/types";
 import {
 	applyCodeAction,
@@ -16,6 +17,17 @@ import { sanitizeText } from "@oh-my-pi/pi-natives";
 import { TempDir } from "@oh-my-pi/pi-utils";
 
 describe("lsp regressions", () => {
+
+	it("filters informational LSP stderr noise from startup failures", () => {
+		const stderr = [
+			'[19:50:13 INF] <LSP Entry> Starting Marksman LSP server',
+			'[19:50:13 DBG] some debug detail',
+			'actual failure line',
+			'[19:50:13 VRB] extra verbose detail',
+		].join('\n');
+
+		expect(sanitizeLspStartupStderr(stderr)).toBe('actual failure line');
+	});
 	it("detects bracket-style glob patterns", () => {
 		expect(hasGlobPattern("src/[ab].ts")).toBe(true);
 		expect(hasGlobPattern("src/**/*.ts")).toBe(true);

@@ -372,6 +372,14 @@ async function sendResponse(
 /** Timeout for warmup initialize requests (5 seconds) */
 export const WARMUP_TIMEOUT_MS = 5000;
 
+export function sanitizeLspStartupStderr(stderr: string): string {
+	return stderr
+		.split(/\r?\n/)
+		.map(line => line.trim())
+		.filter(line => line && !/^\[[^\]]+\s+(INF|DBG|VRB)\]/.test(line))
+		.join("\n");
+}
+
 /**
  * Get or create an LSP client for the given server configuration and working directory.
  * @param config - Server configuration
@@ -433,7 +441,7 @@ export async function getOrCreateClient(config: ServerConfig, cwd: string, initT
 
 			// Reject any pending requests — the server is gone, they will never complete.
 			if (client.pendingRequests.size > 0) {
-				const stderr = proc.peekStderr().trim();
+				const stderr = sanitizeLspStartupStderr(proc.peekStderr());
 				const code = proc.exitCode;
 				const err = new Error(
 					stderr ? `LSP server exited (code ${code}): ${stderr}` : `LSP server exited unexpectedly (code ${code})`,
