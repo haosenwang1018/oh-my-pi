@@ -1142,6 +1142,15 @@ function disableThinkingIfToolChoiceForced(params: MessageCreateParamsStreaming)
 	}
 }
 
+export function stripUnsupportedCopilotAnthropicParams(
+	params: MessageCreateParamsStreaming,
+	model: Model<"anthropic-messages">,
+): void {
+	if (model.provider !== "github-copilot") return;
+	delete params.thinking;
+	delete params.output_config;
+}
+
 function ensureMaxTokensForThinking(params: MessageCreateParamsStreaming, model: Model<"anthropic-messages">): void {
 	const thinking = params.thinking;
 	if (!thinking || thinking.type !== "enabled") return;
@@ -1471,6 +1480,7 @@ function buildParams(
 		params.system = systemBlocks;
 	}
 	disableThinkingIfToolChoiceForced(params);
+	stripUnsupportedCopilotAnthropicParams(params, model);
 	ensureMaxTokensForThinking(params, model);
 	applyPromptCaching(params, cacheControl);
 	enforceCacheControlLimit(params, 4);

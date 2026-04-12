@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { buildAnthropicClientOptions, streamAnthropic } from "../src/providers/anthropic";
+import {
+	buildAnthropicClientOptions,
+	streamAnthropic,
+	stripUnsupportedCopilotAnthropicParams,
+} from "../src/providers/anthropic";
 import type { Context, Model } from "../src/types";
 import { buildAnthropicUrl } from "../src/utils/anthropic-auth";
 
@@ -46,6 +50,43 @@ function getRequestHeader(
 }
 
 describe("Anthropic Copilot auth config", () => {
+	it("strips unsupported thinking params for Copilot Claude requests", () => {
+		const model = makeCopilotClaudeModel();
+		const params = {
+			model: model.id,
+			messages: [{ role: "user", content: "hello" }],
+			max_tokens: 1024,
+			stream: true,
+			thinking: { type: "adaptive" as const },
+			output_config: { effort: "medium" as const },
+		};
+
+		stripUnsupportedCopilotAnthropicParams(params, model);
+
+		expect("thinking" in params).toBe(false);
+		expect("output_config" in params).toBe(false);
+	});
+
+	it("leaves thinking params intact for direct Anthropic models", () => {
+		const model: Model<"anthropic-messages"> = {
+			...makeCopilotClaudeModel(),
+			provider: "anthropic",
+			baseUrl: "https://api.anthropic.com",
+		};
+		const params = {
+			model: model.id,
+			messages: [{ role: "user", content: "hello" }],
+			max_tokens: 1024,
+			stream: true,
+			thinking: { type: "adaptive" as const },
+			output_config: { effort: "medium" as const },
+		};
+
+		stripUnsupportedCopilotAnthropicParams(params, model);
+
+		expect(params.thinking).toEqual({ type: "adaptive" });
+		expect(params.output_config).toEqual({ effort: "medium" });
+	});
 	it("uses apiKey: null and Authorization Bearer for Copilot models", () => {
 		const model = makeCopilotClaudeModel();
 		const token = "ghu_test_token_12345";
