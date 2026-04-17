@@ -25,6 +25,16 @@ const fileOperationLocks = new Map<string, Promise<void>>();
 let idleTimeoutMs: number | null = null;
 let idleCheckInterval: Timer | null = null;
 const IDLE_CHECK_INTERVAL_MS = 60 * 1000;
+const NOISY_LSP_STDERR_PREFIXES = [/^\[[0-9]{2}:[0-9]{2}:[0-9]{2} (INF|DBG|VRB)\]/, /^\[(INF|DBG|VRB)\]/];
+
+export function sanitizeStartupStderr(stderr: string): string {
+	const lines = stderr
+		.split(/\r?\n/)
+		.map(line => line.trim())
+		.filter(Boolean)
+		.filter(line => !NOISY_LSP_STDERR_PREFIXES.some(pattern => pattern.test(line)));
+	return lines.join("\n");
+}
 
 /**
  * Configure the idle timeout for LSP clients.
@@ -433,7 +443,7 @@ export async function getOrCreateClient(config: ServerConfig, cwd: string, initT
 
 			// Reject any pending requests — the server is gone, they will never complete.
 			if (client.pendingRequests.size > 0) {
-				const stderr = proc.peekStderr().trim();
+				const stderr = sanitizeStartupStderr(proc.peekStderr().trim());
 				const code = proc.exitCode;
 				const err = new Error(
 					stderr ? `LSP server exited (code ${code}): ${stderr}` : `LSP server exited unexpectedly (code ${code})`,

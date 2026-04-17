@@ -1,6 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import type { RenderResultOptions } from "@oh-my-pi/pi-agent-core";
 import { renderCall, renderResult } from "@oh-my-pi/pi-coding-agent/lsp/render";
+import { sanitizeStartupStderr } from "@oh-my-pi/pi-coding-agent/lsp/client";
+import defaults from "@oh-my-pi/pi-coding-agent/lsp/defaults.json";
 import type { CodeAction, SymbolInformation } from "@oh-my-pi/pi-coding-agent/lsp/types";
 import {
 	applyCodeAction,
@@ -83,6 +85,21 @@ describe("lsp regressions", () => {
 		} finally {
 			tempDir.removeSync();
 		}
+	});
+
+	it("filters noisy informational startup stderr lines", () => {
+		const stderr = [
+			'[19:50:13 INF] <LSP Entry> Starting Marksman LSP server: {"arch":"Arm64"}',
+			'[19:50:13 DBG] preload complete',
+			'actual failure line',
+		].join("\n");
+
+		expect(sanitizeStartupStderr(stderr)).toBe("actual failure line");
+		expect(sanitizeStartupStderr('[19:50:13 INF] startup only')).toBe("");
+	});
+
+	it("extends marksman warmup timeout for slower arm64 startup", () => {
+		expect(defaults.marksman?.warmupTimeoutMs).toBe(15000);
 	});
 
 	it("filters and deduplicates workspace symbols by query", () => {
